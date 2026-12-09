@@ -1,0 +1,237 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MeetingType {
+  TEAM_MEETING
+  PROJECT_REVIEW
+  SPRINT_PLANNING
+  CLIENT_MEETING
+  TECHNICAL_DISCUSSION
+  OTHER
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  INVITED
+  ATTENDED
+  ABSENT
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum MeetingLinkType {
+  ORIGIN
+  CARRIED_FORWARD
+}
+
+model User {
+  id             String                @id @default(cuid())
+  name           String
+  email          String                @unique
+  role           String
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  participations MeetingParticipant[]
+  ownedTasks     ActionItem[]          @relation("TaskOwner")
+  changes        ActionItemHistory[]   @relation("ChangedBy")
+  transfersFrom  WorkTransfer[]        @relation("TransferFrom")
+  transfersTo    WorkTransfer[]        @relation("TransferTo")
+  knowledge      KnowledgeDocument[]   @relation("KnowledgeOwner")
+  entries        KnowledgeEntry[]      @relation("EntryCreator")
+}
+
+model Meeting {
+  id             String                @id @default(cuid())
+  title          String
+  agenda         String                @default("")
+  meetingDate    DateTime
+  meetingType    MeetingType
+  status         MeetingStatus         @default(SCHEDULED)
+  transcript     String                @default("")
+  transcriptSource String?
+  summary        String?
+  recapApprovedAt DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  participants   MeetingParticipant[]
+  decisions      Decision[]
+  actionLinks    ActionItemMeeting[]
+  originatedTasks ActionItem[]
+  knowledge      KnowledgeEntrySource[]
+  @@index([meetingDate])
+  @@index([status])
+}
+
+model MeetingParticipant {
+  id               String           @id @default(cuid())
+  meetingId        String
+  userId           String
+  attendanceStatus AttendanceStatus @default(INVITED)
+  meeting          Meeting          @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([meetingId, userId])
+  @@index([userId])
+}
+
+model Decision {
+  id             String   @id @default(cuid())
+  meetingId      String
+  description    String
+  supportingQuote String?
+  createdAt      DateTime @default(now())
+  meeting        Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@index([meetingId])
+}
+
+model ActionItem {
+  id             String              @id @default(cuid())
+  title          String
+  description    String              @default("")
+  ownerId        String?
+  originMeetingId String?
+  dueDate        DateTime?
+  status         TaskStatus          @default(OPEN)
+  priority       TaskPriority        @default(MEDIUM)
+  outcome        String?
+  supportingQuote String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  owner          User?               @relation("TaskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  originMeeting  Meeting?            @relation(fields: [originMeetingId], references: [id], onDelete: SetNull)
+  meetings       ActionItemMeeting[]
+  history        ActionItemHistory[]
+  transferItems  TransferItem[]
+  @@index([ownerId, status, dueDate])
+}
+
+model ActionItemMeeting {
+  actionItemId     String
+  meetingId        String
+  linkedAt         DateTime        @default(now())
+  relationshipType MeetingLinkType @default(ORIGIN)
+  actionItem       ActionItem      @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+  meeting          Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  @@id([actionItemId, meetingId])
+  @@index([meetingId])
+}
+
+model ActionItemHistory {
+  id            String     @id @default(cuid())
+  actionItemId  String
+  eventType     String
+  previousValue Json?
+  newValue      Json?
+  changedById   String?
+  note          String?
+  createdAt     DateTime   @default(now())
+  actionItem    ActionItem @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+  changedBy     User?      @relation("ChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+  @@index([actionItemId, createdAt])
+}
+
+model KnowledgeDocument {
+  id          String          @id @default(cuid())
+  title       String
+  content     String          @default("")
+  sourceType  String
+  contributorName String?
+  sourceUrl   String?
+  ownerId     String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  owner       User?           @relation("KnowledgeOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  chunks      KnowledgeChunk[]
+  entries     KnowledgeEntrySource[]
+  @@index([ownerId, createdAt])
+}
+
+model KnowledgeChunk {
+  id         String            @id @default(cuid())
+  documentId String
+  content    String
+  position   Int
+  embedding  Unsupported("vector(768)")?
+  createdAt  DateTime          @default(now())
+  document   KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  @@unique([documentId, position])
+}
+
+model KnowledgeEntry {
+  id          String                @id @default(cuid())
+  title       String
+  content     String
+  createdById String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  createdBy   User?                 @relation("EntryCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  sources     KnowledgeEntrySource[]
+  transfers   TransferKnowledge[]
+}
+
+model KnowledgeEntrySource {
+  entryId    String
+  documentId String
+  meetingId  String?
+  createdAt  DateTime          @default(now())
+  entry      KnowledgeEntry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  document   KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  meeting    Meeting?          @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  @@id([entryId, documentId])
+  @@index([meetingId])
+}
+
+model WorkTransfer {
+  id          String         @id @default(cuid())
+  fromUserId  String
+  toUserId    String
+  note        String?
+  createdAt   DateTime       @default(now())
+  fromUser    User           @relation("TransferFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser      User           @relation("TransferTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  items       TransferItem[]
+  knowledge   TransferKnowledge[]
+  @@index([fromUserId, createdAt])
+  @@index([toUserId, createdAt])
+}
+
+model TransferItem {
+  id             String       @id @default(cuid())
+  transferId     String
+  actionItemId   String
+  note           String?
+  createdAt      DateTime     @default(now())
+  transfer       WorkTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  actionItem     ActionItem   @relation(fields: [actionItemId], references: [id], onDelete: Cascade)
+  @@unique([transferId, actionItemId])
+  @@index([actionItemId])
+}
+
+model TransferKnowledge {
+  transferId String
+  entryId    String
+  note       String?
+  createdAt  DateTime       @default(now())
+  transfer   WorkTransfer  @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  entry      KnowledgeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  @@id([transferId, entryId])
+}
