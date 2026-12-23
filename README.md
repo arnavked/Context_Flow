@@ -27,7 +27,7 @@ Teams lose time when someone misses a meeting, an employee changes roles, or an 
 - 🔎 **Keep the source visible.** Knowledge search returns the document title, contributor label, and a matching excerpt.
 - 🧭 **See the team’s work at a glance.** The dashboard brings meetings, pending tasks, activity, and task risks together.
 
-> ContextFlow is a work-continuity prototype. It does not yet provide per-role permissions, RAG answers, or a complete task-transfer workflow.
+> ContextFlow is a work-continuity prototype. It does not yet provide per-role permissions or a complete task-transfer workflow.
 
 ### 💡 The original idea: leave the work, not the context
 
@@ -165,8 +165,9 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 - **Meaning-based search is optional and simple.** It returns the closest documents even when none is a good match, and compares every passage without a vector index.
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
 - **Contributor names are free text.** Each upload is linked to the signed-in account, but the displayed contributor is typed by hand.
-- **Work transfers are basic.** Open tasks and documents can be handed to another person with a note and history. There is no acceptance step, undo, or AI catch-up brief, and tasks cannot be created or deleted by hand.
-- **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard flags risks with simple rules.
+- **Work transfers are basic.** Open tasks and documents can be handed to another person with a note and history. There is no acceptance step or undo, and tasks cannot be created or deleted by hand.
+- **The assistant answers one question at a time.** It needs `GEMINI_API_KEY` and `GEMINI_MODEL`, sends the related records to Google, has no follow-up memory, and can be wrong: check its sources.
+- **Risk Radar is a preview.** The dashboard flags risks with simple rules; the full page is not built.
 - **No production deployment has been validated.** The Compose setup is a local self-contained baseline; TLS, backups, monitoring, and production secret management are not configured.
 
 ## 🗺️ Project roadmap
@@ -174,7 +175,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 1. Add roles, password reset, and participant selection from accounts.
 2. Complete task CRUD, reassignment, outcomes, audit history, and carry-forward.
 3. Add document extraction and Gemini knowledge structuring.
-4. Build personalized catch-up workflows over meetings, tasks, knowledge, and transfers.
+4. Add follow-up questions to the assistant.
 5. Make the Risk Radar explain evidence-based risks and recommended next steps.
 6. Add integration tests, operational safeguards, and a production deployment.
 

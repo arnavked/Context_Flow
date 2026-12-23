@@ -7,6 +7,7 @@ import { requestId } from './middleware/requestId.js'
 import { meetingRouter } from './modules/meetings/router.js'
 import { authRouter, requireUser } from './modules/auth/router.js'
 import { transferRouter } from './modules/transfers/router.js'
+import { assistantRouter } from './modules/assistant/router.js'
 import { actionItemRouter } from './modules/actionItems/router.js'
 import { knowledgeRouter } from './modules/knowledge/router.js'
 export const app=express()
@@ -21,4 +22,5 @@ app.use('/api',meetingRouter)
 app.use('/api/knowledge', knowledgeRouter)
 app.use('/api/action-items', actionItemRouter)
 app.use('/api/transfers', transferRouter)
+app.use('/api/assistant', assistantRouter)
 app.use((err:Error & {statusCode?:number},_req:express.Request,res:express.Response,_next:express.NextFunction)=>{const status=err instanceof ZodError?400:err.statusCode??500;logger.error('request_failed',{requestId:res.locals.requestId,error:err.message});res.status(status).json({success:false,message:status<500?err.message:err.statusCode?err.message:'Request failed',...(err instanceof ZodError?{errors:err.issues.map(x=>({path:x.path,message:x.message}))}:{}),requestId:res.locals.requestId})})
