@@ -24,11 +24,12 @@ export function RiskRadarPreview({ risks }: RiskRadarPreviewProps) {
   return (
     <Card className="flex h-full flex-col">
       <CardHeader
-        title="AI Risk Radar"
-        description="Tasks most likely to be delayed"
+        title="Risk Radar"
+        description="Overdue, unowned or repeatedly carried tasks"
         action={<CardLink to="/risk-radar">View all</CardLink>}
       />
       <ul className="flex-1 space-y-3 p-5">
+        {risks.length === 0 && <li className="text-sm text-ink-muted">No tasks need attention.</li>}
         {risks.map((risk) => (
           <li key={risk.id} className="rounded-lg border border-line p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -39,10 +40,10 @@ export function RiskRadarPreview({ risks }: RiskRadarPreviewProps) {
             </div>
             <p className="mt-1.5 text-sm text-ink-muted">{risk.reason}</p>
             <Link
-              to={`/action-items?task=${risk.taskId}`}
+              to="/action-items"
               className="mt-3 inline-flex items-center gap-1 rounded text-sm font-medium text-brand transition-colors hover:text-brand-hover"
             >
-              View Task
+              View tasks
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </li>

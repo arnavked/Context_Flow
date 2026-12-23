@@ -47,6 +47,7 @@ export function NotificationsMenu() {
           </div>
 
           <ul className="max-h-80 divide-y divide-line overflow-y-auto">
+            {notifications.length === 0 && <li className="px-4 py-3 text-sm text-ink-muted">No notifications yet.</li>}
             {notifications.map((item) => {
               const unread = !allRead && !item.read
               return (

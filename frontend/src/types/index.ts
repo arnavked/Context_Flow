@@ -12,7 +12,7 @@ export interface Meeting {
   title: string
   /** ISO 8601 date-time. */
   startsAt: string
-  participants: User[]
+  participants: Pick<User, 'id' | 'name' | 'avatarColor'>[]
 }
 
 export type TaskStatus = 'open' | 'in_progress' | 'completed'
@@ -21,11 +21,24 @@ export type TaskPriority = 'high' | 'medium' | 'low'
 export interface ActionItem {
   id: string
   title: string
-  assignee: User
-  /** ISO 8601 date (YYYY-MM-DD) or date-time. */
+  assignee: Pick<User, 'name' | 'avatarColor'> | null
+  /** ISO 8601 date (YYYY-MM-DD), or empty when none is set. */
   dueDate: string
   status: TaskStatus
   priority: TaskPriority
+}
+
+/** A task as returned by GET /action-items (the fields the dashboard reads). */
+export interface TaskRecord {
+  id: string
+  title: string
+  status: 'OPEN' | 'IN_PROGRESS' | 'COMPLETED'
+  priority: 'LOW' | 'MEDIUM' | 'HIGH'
+  ownerId: string | null
+  owner: { name: string } | null
+  dueDate: string | null
+  meetings: { meetingId: string }[]
+  history: { id: string; eventType: string; newValue: Record<string, string | null> | null; createdAt: string }[]
 }
 
 export type RiskSeverity = 'high' | 'medium' | 'low'
@@ -42,13 +55,13 @@ export type ActivityKind =
   | 'task_created'
   | 'task_completed'
   | 'task_reassigned'
-  | 'recap_updated'
+  | 'task_updated'
+  | 'task_carried'
 
 export interface Activity {
   id: string
-  actor: User
   kind: ActivityKind
-  /** Verb phrase, e.g. "created the task". */
+  /** Verb, e.g. "Created". There is no actor until sign-in exists. */
   action: string
   /** The thing acted on, e.g. a task or meeting title. */
   target: string

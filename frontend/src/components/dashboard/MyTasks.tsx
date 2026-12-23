@@ -37,11 +37,12 @@ export function MyTasks({ tasks }: MyTasksProps) {
   return (
     <Card className="flex h-full flex-col">
       <CardHeader
-        title="My Pending Tasks"
+        title="Pending Tasks"
         description="Action items that still need attention"
         action={<CardLink to="/action-items">View all</CardLink>}
       />
       <ul className="flex-1 divide-y divide-line px-5">
+        {tasks.length === 0 && <li className="py-4 text-sm text-ink-muted">No pending tasks.</li>}
         {tasks.map((task) => (
           <li key={task.id} className="py-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -55,12 +56,12 @@ export function MyTasks({ tasks }: MyTasksProps) {
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-muted">
               <span className="flex items-center gap-2">
-                <UserAvatar user={task.assignee} size="sm" />
-                {task.assignee.name.split(' ')[0]}
+                {task.assignee && <UserAvatar user={task.assignee} size="sm" />}
+                {task.assignee?.name.split(' ')[0] ?? 'Unassigned'}
               </span>
               <span className="flex items-center gap-1.5">
                 <Calendar className="size-3.5" aria-hidden />
-                Due {formatDate(task.dueDate)}
+                {task.dueDate ? `Due ${formatDate(task.dueDate)}` : 'No due date'}
               </span>
             </div>
           </li>

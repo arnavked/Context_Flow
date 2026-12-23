@@ -6,7 +6,7 @@ export default function RiskRadar() {
     <PlaceholderPage
       icon={Radar}
       title="AI Risk Radar"
-      description="Spot tasks that are likely to be delayed before they become problems. The full risk view isn't built yet; the dashboard shows a sample preview."
+      description="Spot tasks that are likely to be delayed before they become problems. The full risk view isn't built yet; the dashboard lists the top risks."
       features={[
         {
           title: 'Delay signals',

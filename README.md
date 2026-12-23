@@ -25,7 +25,7 @@ Teams lose time when someone misses a meeting, an employee changes roles, or an 
 - ✨ **Use AI with a review step.** Gemini proposes a structured recap; a person edits and approves it before decisions and tasks are saved.
 - 📚 **Leave useful work behind.** Add text-based work documents to a shared team vault and find them later with keyword search.
 - 🔎 **Keep the source visible.** Knowledge search returns the document title, contributor label, and a matching excerpt.
-- 🧭 **See the team’s work at a glance.** The dashboard brings meetings, pending tasks, activity, and the Risk Radar preview together.
+- 🧭 **See the team’s work at a glance.** The dashboard brings meetings, pending tasks, activity, and task risks together.
 
 > ContextFlow is a work-continuity prototype. It does not yet provide authentication, semantic RAG, or a complete task-transfer workflow.
 
@@ -81,7 +81,7 @@ Documents are shared through the database, so a teammate can search previously u
 
 ### Dashboard and operations
 
-- View dashboard statistics, upcoming meetings, pending tasks, recent activity, and the Risk Radar sample.
+- View dashboard statistics, upcoming meetings, pending tasks, recent task activity, and rule-based risks (overdue, unowned, or repeatedly carried).
 - Run the frontend, API, and PostgreSQL with Docker Compose.
 - Trace API calls with request IDs and structured application logs.
 
@@ -166,7 +166,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
 - **Contributor identity is free text.** Documents are not linked to the uploading employee’s user account.
 - **Work transfers are not built.** Action items support status, owner, priority, due date, outcome, history and carry-forward. Manual task creation, deletion, ownership confirmation and handover workflows remain to be built.
-- **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard Risk Radar uses sample data.
+- **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard flags risks with simple rules, and the signed-in user shown is a placeholder.
 - **No production deployment has been validated.** The Compose setup is a local self-contained baseline; TLS, backups, monitoring, and production secret management are not configured.
 
 ## 🗺️ Project roadmap

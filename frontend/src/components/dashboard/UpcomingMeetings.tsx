@@ -25,10 +25,11 @@ export function UpcomingMeetings({ meetings }: UpcomingMeetingsProps) {
         action={<CardLink to="/meetings">View all</CardLink>}
       />
       <ul className="flex-1 space-y-1 p-2">
+        {meetings.length === 0 && <li className="p-3 text-sm text-ink-muted">No upcoming meetings.</li>}
         {meetings.map((meeting) => (
           <li key={meeting.id}>
             <Link
-              to="/meetings"
+              to={`/meetings/${meeting.id}`}
               className="flex items-center gap-4 rounded-lg p-3 transition-colors hover:bg-canvas"
             >
               <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-lg bg-brand-soft text-brand">
