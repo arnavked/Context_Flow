@@ -27,7 +27,7 @@ Teams lose time when someone misses a meeting, an employee changes roles, or an 
 - 🔎 **Keep the source visible.** Knowledge search returns the document title, contributor label, and a matching excerpt.
 - 🧭 **See the team’s work at a glance.** The dashboard brings meetings, pending tasks, activity, and task risks together.
 
-> ContextFlow is a work-continuity prototype. It does not yet provide per-role permissions, semantic RAG, or a complete task-transfer workflow.
+> ContextFlow is a work-continuity prototype. It does not yet provide per-role permissions, RAG answers, or a complete task-transfer workflow.
 
 ### 💡 The original idea: leave the work, not the context
 
@@ -60,7 +60,7 @@ flowchart LR
   K --> X["Document title<br/>contributor · excerpt"]
 ```
 
-Documents are shared through the database, so a teammate can search previously uploaded work. Search currently uses PostgreSQL substring matching. Chunks are stored, but embeddings and vector search are not implemented.
+Documents are shared through the database, so a teammate can search previously uploaded work. Search uses PostgreSQL substring matching. With `SEMANTIC_SEARCH=true` and a Gemini key, passages are also embedded and matched by meaning using pgvector.
 
 ## 🧩 What you can do
 
@@ -162,7 +162,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 ## ⚠️ Current limits
 
 - **Sign-in is email and password only.** Every signed-in person can see and change all team data; there are no roles, password reset, or account removal screens.
-- **Knowledge search is keyword-based.** Chunk embeddings exist only as a schema field; no embedding generation or vector retrieval is wired up.
+- **Meaning-based search is optional and simple.** It returns the closest documents even when none is a good match, and compares every passage without a vector index.
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
 - **Contributor names are free text.** Each upload is linked to the signed-in account, but the displayed contributor is typed by hand.
 - **Work transfers are basic.** Open tasks and documents can be handed to another person with a note and history. There is no acceptance step, undo, or AI catch-up brief, and tasks cannot be created or deleted by hand.
@@ -173,7 +173,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 
 1. Add roles, password reset, and participant selection from accounts.
 2. Complete task CRUD, reassignment, outcomes, audit history, and carry-forward.
-3. Add document extraction, Gemini knowledge structuring, embeddings, and semantic retrieval.
+3. Add document extraction and Gemini knowledge structuring.
 4. Build personalized catch-up workflows over meetings, tasks, knowledge, and transfers.
 5. Make the Risk Radar explain evidence-based risks and recommended next steps.
 6. Add integration tests, operational safeguards, and a production deployment.
@@ -206,6 +206,7 @@ Context_Flow/
 | `GEMINI_API_KEY` | Backend only | Google Gemini authentication |
 | `GEMINI_MODEL` | Backend only | Gemini model ID, for example `gemini-3.8-flash` |
 | `FRONTEND_URL` | Backend | CORS origin |
+| `SEMANTIC_SEARCH` | Backend | `true` turns on meaning-based search and sends document text to Google |
 | `SIGNUP_CODE` | Backend | Code needed to create accounts after the first one |
 | `POSTGRES_PASSWORD` | Docker Compose | Local PostgreSQL password |
 | `APP_PORT` | Docker Compose | Host port for the frontend |
