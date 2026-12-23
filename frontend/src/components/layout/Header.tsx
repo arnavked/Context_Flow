@@ -48,7 +48,7 @@ export function Header({ onMenuClick }: HeaderProps) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search meetings, tasks, knowledge…"
+            placeholder="Search knowledge…"
             aria-label="Search"
             className="h-10 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/20"
           />

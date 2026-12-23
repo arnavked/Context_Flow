@@ -6,16 +6,19 @@ import { logger } from '../../utils/logger.js'
 
 export const meetingRouter = Router()
 const includeMeeting = { participants: { include: { user: true } }, decisions: true, actionLinks: { include: { actionItem: { include: { owner: true } } } } } as const
-const createSchema = z.object({ title: z.string().trim().min(1), agenda: z.string().default(''), meetingDate: z.string().datetime(), meetingType: z.enum(['TEAM_MEETING','PROJECT_REVIEW','SPRINT_PLANNING','CLIENT_MEETING','TECHNICAL_DISCUSSION','OTHER']), participantIds: z.array(z.string()).default([]), transcript: z.string().default(''), transcriptSource: z.string().nullable().optional() })
-const recapSchema = z.object({ summary: z.string().trim().min(1), decisions: z.array(z.object({ description: z.string().trim().min(1), supportingQuote: z.string().nullable().optional() })), actionItems: z.array(z.object({ title: z.string().trim().min(1), description: z.string().default(''), suggestedOwner: z.string().nullable().optional(), dueDate: z.string().datetime().nullable().optional(), supportingQuote: z.string().nullable().optional() })) })
+const createSchema = z.object({ title: z.string().trim().min(1), agenda: z.string().default(''), meetingDate: z.string().datetime(), meetingType: z.enum(['TEAM_MEETING','PROJECT_REVIEW','SPRINT_PLANNING','CLIENT_MEETING','TECHNICAL_DISCUSSION','OTHER']), participantIds: z.array(z.string()).default([]), participantNames: z.array(z.string().trim().min(1).max(120)).max(100).default([]), transcript: z.string().default(''), transcriptSource: z.string().nullable().optional() })
+const recapSchema = z.object({ summary: z.string().trim().min(1), decisions: z.array(z.object({ description: z.string().trim().min(1), supportingQuote: z.string().nullable().optional() })), actionItems: z.array(z.object({ title: z.string().trim().min(1), description: z.string().default(''), suggestedOwner: z.string().nullable().optional(), dueDate: z.union([z.iso.date(), z.iso.datetime()]).nullable().optional(), supportingQuote: z.string().nullable().optional() })) })
 const idSchema = z.string().cuid()
 const requestId = (res: import('express').Response) => res.locals.requestId as string
+// shortcut: people are identified by name through a placeholder email; merge these users into real accounts when sign-in is added.
+const userByName = (name: string) => { const email = `${encodeURIComponent(name.toLowerCase())}@participant.invalid`; return { connectOrCreate: { where: { email }, create: { name, email, role: 'Participant' } } } }
 
 meetingRouter.get('/users', async (_req, res) => res.json({ success: true, data: await prisma.user.findMany({ orderBy: { name: 'asc' } }) }))
 meetingRouter.get('/meetings', async (_req, res) => res.json({ success: true, data: await prisma.meeting.findMany({ include: includeMeeting, orderBy: { meetingDate: 'desc' } }) }))
 meetingRouter.post('/meetings', async (req, res) => {
   const data = createSchema.parse(req.body)
-  const meeting = await prisma.meeting.create({ data: { title: data.title, agenda: data.agenda, meetingDate: new Date(data.meetingDate), meetingType: data.meetingType, transcript: data.transcript, transcriptSource: data.transcriptSource, participants: { create: data.participantIds.map(userId => ({ userId })) } }, include: includeMeeting })
+  const names = data.participantNames.filter((name, i, all) => all.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i)
+  const meeting = await prisma.meeting.create({ data: { title: data.title, agenda: data.agenda, meetingDate: new Date(data.meetingDate), meetingType: data.meetingType, transcript: data.transcript, transcriptSource: data.transcriptSource, participants: { create: [...data.participantIds.map(userId => ({ user: { connect: { id: userId } } })), ...names.map(name => ({ user: userByName(name) }))] } }, include: includeMeeting })
   logger.info('MEETING_CREATED', { requestId: requestId(res), meetingId: meeting.id })
   res.status(201).json({ success: true, message: 'Meeting created successfully', data: meeting, requestId: requestId(res) })
 })
@@ -25,7 +28,7 @@ meetingRouter.get('/meetings/:id', async (req, res) => {
   res.json({ success: true, data: meeting, requestId: requestId(res) })
 })
 meetingRouter.patch('/meetings/:id', async (req, res) => {
-  const id = idSchema.parse(req.params.id); const data = createSchema.partial().omit({ participantIds: true }).parse(req.body)
+  const id = idSchema.parse(req.params.id); const data = createSchema.partial().omit({ participantIds: true, participantNames: true }).parse(req.body)
   const meeting = await prisma.meeting.update({ where: { id }, data: { ...data, meetingDate: data.meetingDate ? new Date(data.meetingDate) : undefined }, include: includeMeeting })
   logger.info('MEETING_UPDATED', { requestId: requestId(res), meetingId: id }); res.json({ success: true, data: meeting, requestId: requestId(res) })
 })
