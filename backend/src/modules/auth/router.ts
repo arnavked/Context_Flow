@@ -13,6 +13,8 @@ const publicUser = { id: true, name: true, email: true, role: true } as const
 const email = z.string().trim().toLowerCase().pipe(z.email().max(200))
 const registerSchema = z.object({ name: z.string().trim().min(1).max(120), email, password: z.string().min(8, 'Use at least 8 characters').max(200), signupCode: z.string().max(200).optional() })
 const loginSchema = z.object({ email, password: z.string().min(1).max(200) })
+const profileSchema = z.object({ name: z.string().trim().min(1).max(120), role: z.string().trim().min(1).max(80) })
+const passwordSchema = z.object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(8, 'Use at least 8 characters').max(200) })
 
 const fail = (res: Response, status: number, message: string) =>
   res.status(status).json({ success: false, message, requestId: res.locals.requestId })
@@ -83,6 +85,32 @@ authRouter.post('/logout', async (req, res) => {
   const token = readCookie(req.header('cookie'), COOKIE)
   if (token) await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } })
   res.clearCookie(COOKIE, cookieOptions(req))
+  res.json({ success: true, requestId: res.locals.requestId })
+})
+
+authRouter.patch('/me', requireUser, async (req, res) => {
+  const data = profileSchema.parse(req.body)
+  // Meeting and recap owners are matched by name, so two accounts must not share one.
+  const accounts = await prisma.user.findMany({ where: { passwordHash: { not: null }, id: { not: res.locals.user.id } }, select: { name: true } })
+  if (accounts.some(account => account.name.toLowerCase() === data.name.toLowerCase())) return fail(res, 409, 'Someone else already uses this name')
+  const user = await prisma.user.update({ where: { id: res.locals.user.id }, data, select: publicUser })
+  res.json({ success: true, data: user, requestId: res.locals.requestId })
+})
+
+authRouter.post('/password', requireUser, async (req, res) => {
+  const data = passwordSchema.parse(req.body)
+  const id: string = res.locals.user.id
+  const key = `password:${id}`
+  if (blocked(key)) return fail(res, 429, 'Too many attempts. Try again in 15 minutes.')
+  const user = await prisma.user.findUniqueOrThrow({ where: { id }, omit: { passwordHash: false } })
+  // 400, not 401: the app treats 401 as "signed out".
+  if (!user.passwordHash || !(await verifyPassword(data.currentPassword, user.passwordHash))) { recordFailure(key); return fail(res, 400, 'Your current password is not correct') }
+  failures.delete(key)
+  await prisma.user.update({ where: { id }, data: { passwordHash: await hashPassword(data.newPassword) } })
+  // Every other session ends; this browser gets a fresh one.
+  await prisma.session.deleteMany({ where: { userId: id } })
+  await startSession(req, res, id)
+  logger.info('PASSWORD_CHANGED', { requestId: res.locals.requestId, userId: id })
   res.json({ success: true, requestId: res.locals.requestId })
 })
 

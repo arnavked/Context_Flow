@@ -5,6 +5,7 @@ import type { User } from '@/types'
 
 interface AuthValue {
   user: User
+  updateUser: (user: Omit<User, 'avatarColor'>) => void
   signOut: () => Promise<void>
 }
 
@@ -40,7 +41,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     await api.post('/auth/logout')
     setUser(null)
   }
-  return <AuthContext.Provider value={{ user, signOut }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, signOut, updateUser: (updated) => setUser(withColor(updated)) }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

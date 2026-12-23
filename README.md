@@ -162,7 +162,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 
 ## ⚠️ Current limits
 
-- **Sign-in is email and password only.** Every signed-in person can see and change all team data; there are no roles, password reset, or account removal screens.
+- **Sign-in is email and password only.** Every signed-in person can see and change all team data; there are no permission levels, password reset, or account removal screens. The role in Settings is a label only.
 - **Meaning-based search is optional and simple.** It returns the closest documents even when none is a good match, and compares every passage without a vector index.
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
 - **Contributor names are free text.** Each upload is linked to the signed-in account, but the displayed contributor is typed by hand.
