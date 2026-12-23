@@ -68,6 +68,7 @@ Documents are shared through the database, so a teammate can search previously u
 
 - Create meetings with a title, date/time, type, participants, agenda, and transcript or notes.
 - Browse and search the meeting list, then open each meeting’s detail page.
+- Edit a meeting, add or replace its transcript later, or delete it. Action items survive deletion.
 - Review Overview, Transcript, Decisions, Action Items, and Knowledge tabs.
 - Request a Gemini JSON recap with a summary, decisions, suggested owners, due dates, and transcript quotes.
 - Edit recap drafts and approve them separately; approval writes the summary, decisions, action items, and initial history entries in one database transaction.

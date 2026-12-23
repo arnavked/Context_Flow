@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '../../config/database.js'
 import { generateRecap } from '../../services/gemini.js'
 import { logger } from '../../utils/logger.js'
+import { participantLinks } from './participants.js'
 
 export const meetingRouter = Router()
 const includeMeeting = { participants: { include: { user: true } }, decisions: true, actionLinks: { include: { actionItem: { include: { owner: true } } } } } as const
@@ -10,18 +11,17 @@ const createSchema = z.object({ title: z.string().trim().min(1), agenda: z.strin
 const recapSchema = z.object({ summary: z.string().trim().min(1), decisions: z.array(z.object({ description: z.string().trim().min(1), supportingQuote: z.string().nullable().optional() })), actionItems: z.array(z.object({ title: z.string().trim().min(1), description: z.string().default(''), suggestedOwner: z.string().nullable().optional(), dueDate: z.union([z.iso.date(), z.iso.datetime()]).nullable().optional(), supportingQuote: z.string().nullable().optional() })) })
 const idSchema = z.string().cuid()
 const requestId = (res: import('express').Response) => res.locals.requestId as string
-// shortcut: people in meetings are matched by name; pick them from a list of accounts if two people ever share a name.
-const userByName = (name: string) => { const email = `${encodeURIComponent(name.toLowerCase())}@participant.invalid`; return { connectOrCreate: { where: { email }, create: { name, email, role: 'Participant' } } } }
-
+// No defaults here: a field left out of an update must stay as it is.
+const { title, meetingDate, meetingType, participantNames } = createSchema.shape
+const updateSchema = z.object({ title, meetingDate, meetingType, agenda: z.string(), transcript: z.string(), participantNames: participantNames.unwrap() }).partial()
+// Accounts come first, so they win over placeholders with the same name.
+const knownPeople = async () => (await prisma.user.findMany({ select: { id: true, name: true, passwordHash: true } })).sort((a, b) => Number(!!b.passwordHash) - Number(!!a.passwordHash))
 meetingRouter.get('/users', async (_req, res) => res.json({ success: true, data: await prisma.user.findMany({ orderBy: { name: 'asc' } }) }))
 meetingRouter.get('/meetings', async (_req, res) => res.json({ success: true, data: await prisma.meeting.findMany({ include: includeMeeting, orderBy: { meetingDate: 'desc' } }) }))
 meetingRouter.post('/meetings', async (req, res) => {
   const data = createSchema.parse(req.body)
-  const names = data.participantNames.filter((name, i, all) => all.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i)
-  // Accounts win over placeholders with the same name.
-  const people = (await prisma.user.findMany({ select: { id: true, name: true, passwordHash: true } })).sort((a, b) => Number(!!b.passwordHash) - Number(!!a.passwordHash))
-  const participant = (name: string) => { const known = people.find(person => person.name.toLowerCase() === name.toLowerCase()); return known && !data.participantIds.includes(known.id) ? { connect: { id: known.id } } : userByName(name) }
-  const meeting = await prisma.meeting.create({ data: { title: data.title, agenda: data.agenda, meetingDate: new Date(data.meetingDate), meetingType: data.meetingType, transcript: data.transcript, transcriptSource: data.transcriptSource, participants: { create: [...data.participantIds.map(userId => ({ user: { connect: { id: userId } } })), ...names.map(name => ({ user: participant(name) }))] } }, include: includeMeeting })
+  const links = participantLinks(data.participantNames, await knownPeople(), data.participantIds)
+  const meeting = await prisma.meeting.create({ data: { title: data.title, agenda: data.agenda, meetingDate: new Date(data.meetingDate), meetingType: data.meetingType, transcript: data.transcript, transcriptSource: data.transcriptSource, participants: { create: [...data.participantIds.map(userId => ({ user: { connect: { id: userId } } })), ...links] } }, include: includeMeeting })
   logger.info('MEETING_CREATED', { requestId: requestId(res), meetingId: meeting.id })
   res.status(201).json({ success: true, message: 'Meeting created successfully', data: meeting, requestId: requestId(res) })
 })
@@ -31,9 +31,20 @@ meetingRouter.get('/meetings/:id', async (req, res) => {
   res.json({ success: true, data: meeting, requestId: requestId(res) })
 })
 meetingRouter.patch('/meetings/:id', async (req, res) => {
-  const id = idSchema.parse(req.params.id); const data = createSchema.partial().omit({ participantIds: true, participantNames: true }).parse(req.body)
-  const meeting = await prisma.meeting.update({ where: { id }, data: { ...data, meetingDate: data.meetingDate ? new Date(data.meetingDate) : undefined }, include: includeMeeting })
+  const id = idSchema.parse(req.params.id); const { participantNames, meetingDate, ...data } = updateSchema.parse(req.body)
+  const current = await prisma.meeting.findUnique({ where: { id }, include: { participants: { include: { user: true } } } })
+  if (!current) return res.status(404).json({ success: false, message: 'Meeting not found', requestId: requestId(res) })
+  // People already on the meeting are preferred, so saving unchanged names keeps the same records.
+  const participants = participantNames ? { deleteMany: {}, create: participantLinks(participantNames, [...current.participants.map(item => item.user), ...await knownPeople()]) } : undefined
+  const meeting = await prisma.meeting.update({ where: { id }, data: { ...data, meetingDate: meetingDate ? new Date(meetingDate) : undefined, participants }, include: includeMeeting })
   logger.info('MEETING_UPDATED', { requestId: requestId(res), meetingId: id }); res.json({ success: true, data: meeting, requestId: requestId(res) })
+})
+meetingRouter.delete('/meetings/:id', async (req, res) => {
+  const id = idSchema.parse(req.params.id)
+  // Decisions go with the meeting; its action items are kept (the schema only clears their origin).
+  const { count } = await prisma.meeting.deleteMany({ where: { id } })
+  if (!count) return res.status(404).json({ success: false, message: 'Meeting not found', requestId: requestId(res) })
+  logger.info('MEETING_DELETED', { requestId: requestId(res), meetingId: id, userId: res.locals.user.id }); res.json({ success: true, requestId: requestId(res) })
 })
 meetingRouter.post('/meetings/:id/transcript', async (req, res) => {
   const id = idSchema.parse(req.params.id); const data = z.object({ transcript: z.string(), transcriptSource: z.string().optional() }).parse(req.body)
