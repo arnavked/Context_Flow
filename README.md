@@ -165,7 +165,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 - **Knowledge search is keyword-based.** Chunk embeddings exist only as a schema field; no embedding generation or vector retrieval is wired up.
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
 - **Contributor identity is free text.** Documents are not linked to the uploading employee’s user account.
-- **Task lifecycle and work transfers are incomplete.** The schema has a history and transfer foundation, but full CRUD, carry-forward, ownership confirmation, outcomes, and handover workflows remain to be built.
+- **Work transfers are not built.** Action items support status, owner, priority, due date, outcome, history and carry-forward. Manual task creation, deletion, ownership confirmation and handover workflows remain to be built.
 - **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard Risk Radar uses sample data.
 - **No production deployment has been validated.** The Compose setup is a local self-contained baseline; TLS, backups, monitoring, and production secret management are not configured.
 
