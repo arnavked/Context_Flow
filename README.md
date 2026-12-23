@@ -165,7 +165,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 - **Knowledge search is keyword-based.** Chunk embeddings exist only as a schema field; no embedding generation or vector retrieval is wired up.
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
 - **Contributor names are free text.** Each upload is linked to the signed-in account, but the displayed contributor is typed by hand.
-- **Work transfers are not built.** Action items support status, owner, priority, due date, outcome, history and carry-forward. Manual task creation, deletion, ownership confirmation and handover workflows remain to be built.
+- **Work transfers are basic.** Open tasks and documents can be handed to another person with a note and history. There is no acceptance step, undo, or AI catch-up brief, and tasks cannot be created or deleted by hand.
 - **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard flags risks with simple rules.
 - **No production deployment has been validated.** The Compose setup is a local self-contained baseline; TLS, backups, monitoring, and production secret management are not configured.
 
@@ -174,7 +174,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 1. Add roles, password reset, and participant selection from accounts.
 2. Complete task CRUD, reassignment, outcomes, audit history, and carry-forward.
 3. Add document extraction, Gemini knowledge structuring, embeddings, and semantic retrieval.
-4. Build work-transfer and personalized catch-up workflows over meetings, tasks, and knowledge.
+4. Build personalized catch-up workflows over meetings, tasks, knowledge, and transfers.
 5. Make the Risk Radar explain evidence-based risks and recommended next steps.
 6. Add integration tests, operational safeguards, and a production deployment.
 
