@@ -40,7 +40,7 @@ const statConfigs: StatConfig[] = [
   {
     key: 'atRiskTasks',
     label: 'At-Risk Tasks',
-    description: 'Overdue, unowned or stuck',
+    description: 'Overdue, unowned, stuck or due soon',
     icon: TriangleAlert,
     tone: 'danger',
   },

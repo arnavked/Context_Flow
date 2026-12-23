@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/common/Badge'
 import { Card } from '@/components/common/Card'
 import { useMeetings } from '@/context/MeetingsContext'
@@ -40,7 +40,8 @@ export default function ActionItems() {
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [owner, setOwner] = useState('')
-  const [query, setQuery] = useState('')
+  const [params] = useSearchParams()
+  const [query, setQuery] = useState(params.get('q') ?? '')
 
   const load = useCallback(async () => {
     try {

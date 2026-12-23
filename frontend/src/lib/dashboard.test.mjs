@@ -11,10 +11,14 @@ test('findRisks flags only open tasks, overdue first', () => {
     task({ id: 'unowned', ownerId: null }),
     task({ id: 'late', dueDate: '2027-03-14T00:00:00.000Z' }),
     task({ id: 'dueToday', dueDate: '2027-03-15T00:00:00.000Z' }),
+    task({ id: 'started', status: 'IN_PROGRESS', dueDate: '2027-03-15T00:00:00.000Z' }),
+    task({ id: 'nextWeek', dueDate: '2027-03-22T00:00:00.000Z' }),
     task({ id: 'carried', meetings: [{}, {}, {}] }),
     task({ id: 'done', status: 'COMPLETED', ownerId: null }),
   ], now)
-  assert.deepEqual(risks.map((r) => r.id), ['late', 'unowned', 'carried'])
+  assert.deepEqual(risks.map((r) => r.id), ['late', 'unowned', 'carried', 'dueToday'])
+  assert.deepEqual(risks.map((r) => r.severity), ['high', 'medium', 'medium', 'low'])
+  assert.equal(risks[1].nextStep, 'Assign an owner.')
 })
 
 test('completed count ignores earlier months and reopened tasks', () => {

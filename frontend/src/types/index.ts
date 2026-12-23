@@ -49,6 +49,7 @@ export interface Risk {
   taskTitle: string
   severity: RiskSeverity
   reason: string
+  nextStep: string
 }
 
 export type ActivityKind =

@@ -7,24 +7,34 @@ const localDay = (date: Date) => date.toLocaleDateString('en-CA')
 
 export const isThisMonth = (iso: string, now: Date) => localDay(new Date(iso)).slice(0, 7) === localDay(now).slice(0, 7)
 
-/** One entry per open task that is overdue, unowned or carried forward twice or more. Worst first. */
+const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 }
+
+/**
+ * One entry per open task that needs attention, worst first. High: overdue. Medium: no owner, or carried
+ * forward twice or more. Low: due within three days and not started.
+ */
 export function findRisks(tasks: TaskRecord[], now: Date): Risk[] {
   const today = localDay(now)
+  const soon = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3))
   return tasks
     .filter((task) => task.status !== 'COMPLETED')
     .flatMap((task): Risk[] => {
       const due = dateOnly(task.dueDate)
       const carried = task.meetings.length - 1
-      const reasons = [
-        due && due < today ? `Overdue since ${due}.` : '',
-        task.ownerId ? '' : 'No owner assigned.',
-        carried >= 2 ? `Carried forward ${carried} times.` : '',
-      ].filter(Boolean)
-      if (!reasons.length) return []
-      const severity = due && due < today ? 'high' : 'medium'
-      return [{ id: task.id, taskId: task.id, taskTitle: task.title, severity, reason: reasons.join(' ') }]
+      const overdue = !!due && due < today
+      const notStarted = task.status === 'OPEN' && due >= today && due <= soon
+      // Each signal: whether it applies, why, and what to do about it. The first match gives the next step.
+      const signals = [
+        [overdue, `Overdue since ${due}.`, 'Agree a new date with the owner, or finish it now.'],
+        [!task.ownerId, 'No owner assigned.', 'Assign an owner.'],
+        [carried >= 2, `Carried forward ${carried} times.`, 'Break it into smaller tasks, or raise what is blocking it.'],
+        [notStarted, `Due ${due} and not started.`, 'Start it, or move the due date.'],
+      ].filter(([applies]) => applies) as [boolean, string, string][]
+      if (!signals.length) return []
+      const severity = overdue ? 'high' : !task.ownerId || carried >= 2 ? 'medium' : 'low'
+      return [{ id: task.id, taskId: task.id, taskTitle: task.title, severity, reason: signals.map(([, why]) => why).join(' '), nextStep: signals[0]![2] }]
     })
-    .sort((a, b) => Number(b.severity === 'high') - Number(a.severity === 'high'))
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
 }
 
 export function countCompletedThisMonth(tasks: TaskRecord[], now: Date): number {

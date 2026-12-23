@@ -81,7 +81,7 @@ Documents are shared through the database, so a teammate can search previously u
 
 ### Dashboard and operations
 
-- View dashboard statistics, upcoming meetings, pending tasks, recent task activity, and rule-based risks (overdue, unowned, or repeatedly carried).
+- View dashboard statistics, upcoming meetings, pending tasks, recent task activity, and rule-based risks. The Risk Radar page explains each one and suggests a next step.
 - Run the frontend, API, and PostgreSQL with Docker Compose.
 - Trace API calls with request IDs and structured application logs.
 
@@ -167,7 +167,7 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 - **Contributor names are free text.** Each upload is linked to the signed-in account, but the displayed contributor is typed by hand.
 - **Work transfers are basic.** Open tasks and documents can be handed to another person with a note and history. There is no acceptance step or undo, and tasks cannot be created or deleted by hand.
 - **The assistant answers one question at a time.** It needs `GEMINI_API_KEY` and `GEMINI_MODEL`, sends the related records to Google, has no follow-up memory, and can be wrong: check its sources.
-- **Risk Radar is a preview.** The dashboard flags risks with simple rules; the full page is not built.
+- **Risk Radar uses fixed rules, not AI.** It flags overdue, unowned, repeatedly carried and soon-due unstarted tasks.
 - **No production deployment has been validated.** The Compose setup is a local self-contained baseline; TLS, backups, monitoring, and production secret management are not configured.
 
 ## 🗺️ Project roadmap

@@ -25,7 +25,7 @@ export function RiskRadarPreview({ risks }: RiskRadarPreviewProps) {
     <Card className="flex h-full flex-col">
       <CardHeader
         title="Risk Radar"
-        description="Overdue, unowned or repeatedly carried tasks"
+        description="Tasks that need attention, worst first"
         action={<CardLink to="/risk-radar">View all</CardLink>}
       />
       <ul className="flex-1 space-y-3 p-5">
@@ -40,10 +40,10 @@ export function RiskRadarPreview({ risks }: RiskRadarPreviewProps) {
             </div>
             <p className="mt-1.5 text-sm text-ink-muted">{risk.reason}</p>
             <Link
-              to="/action-items"
+              to={`/action-items?q=${encodeURIComponent(risk.taskTitle)}`}
               className="mt-3 inline-flex items-center gap-1 rounded text-sm font-medium text-brand transition-colors hover:text-brand-hover"
             >
-              View tasks
+              View task
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
           </li>
