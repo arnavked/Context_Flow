@@ -5,12 +5,17 @@ import { env } from './config/env.js'
 import { logger } from './utils/logger.js'
 import { requestId } from './middleware/requestId.js'
 import { meetingRouter } from './modules/meetings/router.js'
+import { authRouter, requireUser } from './modules/auth/router.js'
 import { actionItemRouter } from './modules/actionItems/router.js'
 import { knowledgeRouter } from './modules/knowledge/router.js'
 export const app=express()
-app.use(requestId,cors({origin:env.FRONTEND_URL}),express.json({limit:'5mb'}))
+app.set('trust proxy',1) // nginx tells us whether the browser used HTTPS
+app.use(requestId,cors({origin:env.FRONTEND_URL,credentials:true}),express.json({limit:'5mb'}))
 app.use((req,res,next)=>{const start=Date.now();res.on('finish',()=>logger.info('http_request',{requestId:res.locals.requestId,method:req.method,path:req.path,status:res.statusCode,latencyMs:Date.now()-start}));next()})
 app.get('/api/health',(_req,res)=>res.json({success:true,data:{status:'ok'}}))
+app.use('/api/auth',authRouter)
+// Everything mounted below needs a signed-in user.
+app.use('/api',requireUser)
 app.use('/api',meetingRouter)
 app.use('/api/knowledge', knowledgeRouter)
 app.use('/api/action-items', actionItemRouter)

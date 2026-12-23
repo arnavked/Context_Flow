@@ -38,7 +38,7 @@ export interface TaskRecord {
   owner: { name: string } | null
   dueDate: string | null
   meetings: { meetingId: string }[]
-  history: { id: string; eventType: string; newValue: Record<string, string | null> | null; createdAt: string }[]
+  history: { id: string; eventType: string; newValue: Record<string, string | null> | null; createdAt: string; changedBy: { name: string } | null }[]
 }
 
 export type RiskSeverity = 'high' | 'medium' | 'low'
@@ -61,7 +61,9 @@ export type ActivityKind =
 export interface Activity {
   id: string
   kind: ActivityKind
-  /** Verb, e.g. "Created". There is no actor until sign-in exists. */
+  /** Who did it, when known. */
+  actor: string | null
+  /** Verb, e.g. "Created". */
   action: string
   /** The thing acted on, e.g. a task or meeting title. */
   target: string

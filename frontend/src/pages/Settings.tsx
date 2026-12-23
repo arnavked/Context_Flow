@@ -2,9 +2,10 @@ import { Settings as SettingsIcon } from 'lucide-react'
 import { Card } from '@/components/common/Card'
 import { PlaceholderPage } from '@/components/common/PlaceholderPage'
 import { UserAvatar } from '@/components/common/UserAvatar'
-import { currentUser } from '@/data/dashboard'
+import { useAuth } from '@/context/AuthContext'
 
 export default function Settings() {
+  const { user: currentUser } = useAuth()
   return (
     <PlaceholderPage
       icon={SettingsIcon}
@@ -32,7 +33,6 @@ export default function Settings() {
           <p className="truncate text-sm text-ink-muted">
             {currentUser.role} · {currentUser.email}
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted">Sample profile (no sign-in yet)</p>
         </div>
       </Card>
     </PlaceholderPage>

@@ -10,7 +10,7 @@ const include = {
   owner: true,
   originMeeting: { select: { id: true, title: true } },
   meetings: { select: { meetingId: true } },
-  history: { orderBy: { createdAt: 'desc' } },
+  history: { orderBy: { createdAt: 'desc' }, include: { changedBy: { select: { name: true } } } },
 } as const
 
 const patchSchema = z.strictObject({
@@ -39,7 +39,7 @@ actionItemRouter.patch('/:id', async (req, res) => {
   const { previous, next } = diff(current, patch)
   // A nested write runs in one transaction, so the change and its history entry are saved together.
   const item = Object.keys(next).length
-    ? await prisma.actionItem.update({ where: { id }, data: { ...patch, history: { create: { eventType: 'UPDATED', previousValue: previous, newValue: next } } }, include })
+    ? await prisma.actionItem.update({ where: { id }, data: { ...patch, history: { create: { changedById: res.locals.user.id, eventType: 'UPDATED', previousValue: previous, newValue: next } } }, include })
     : await prisma.actionItem.findUniqueOrThrow({ where: { id }, include })
   logger.info('ACTION_ITEM_UPDATED', { requestId: res.locals.requestId, actionItemId: id, fields: Object.keys(next) })
   res.json({ success: true, data: item, requestId: res.locals.requestId })
@@ -58,7 +58,7 @@ actionItemRouter.post('/:id/meetings', async (req, res) => {
   if (current.meetings.some(link => link.meetingId === meetingId)) return fail(res, 409, 'This task is already on that meeting')
   const item = await prisma.actionItem.update({
     where: { id },
-    data: { meetings: { create: { meetingId, relationshipType: 'CARRIED_FORWARD' } }, history: { create: { eventType: 'CARRIED_FORWARD', newValue: { meetingId, meetingTitle: meeting.title } } } },
+    data: { meetings: { create: { meetingId, relationshipType: 'CARRIED_FORWARD' } }, history: { create: { changedById: res.locals.user.id, eventType: 'CARRIED_FORWARD', newValue: { meetingId, meetingTitle: meeting.title } } } },
     include,
   })
   logger.info('ACTION_ITEM_CARRIED_FORWARD', { requestId: res.locals.requestId, actionItemId: id, meetingId })

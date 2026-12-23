@@ -49,6 +49,8 @@ model User {
   name           String
   email          String                @unique
   role           String
+  passwordHash   String?
+  sessions       Session[]
   createdAt      DateTime              @default(now())
   updatedAt      DateTime              @updatedAt
   participations MeetingParticipant[]
@@ -58,6 +60,15 @@ model User {
   transfersTo    WorkTransfer[]        @relation("TransferTo")
   knowledge      KnowledgeDocument[]   @relation("KnowledgeOwner")
   entries        KnowledgeEntry[]      @relation("EntryCreator")
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
 }
 
 model Meeting {

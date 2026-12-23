@@ -9,11 +9,12 @@ import RiskRadar from '@/pages/RiskRadar'
 import Settings from '@/pages/Settings'
 import WorkTransfers from '@/pages/WorkTransfers'
 import MeetingDetail from '@/pages/MeetingDetail'
+import { AuthGate } from '@/context/AuthContext'
 import { MeetingsProvider } from '@/context/MeetingsContext'
 
 export default function App() {
   return (
-    <MeetingsProvider><BrowserRouter>
+    <AuthGate><MeetingsProvider><BrowserRouter>
       <Routes>
         <Route element={<DashboardLayout />}>
           <Route index element={<Navigate to="/dashboard" replace />} />
@@ -29,6 +30,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>
-    </BrowserRouter></MeetingsProvider>
+    </BrowserRouter></MeetingsProvider></AuthGate>
   )
 }

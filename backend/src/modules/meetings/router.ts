@@ -10,7 +10,7 @@ const createSchema = z.object({ title: z.string().trim().min(1), agenda: z.strin
 const recapSchema = z.object({ summary: z.string().trim().min(1), decisions: z.array(z.object({ description: z.string().trim().min(1), supportingQuote: z.string().nullable().optional() })), actionItems: z.array(z.object({ title: z.string().trim().min(1), description: z.string().default(''), suggestedOwner: z.string().nullable().optional(), dueDate: z.union([z.iso.date(), z.iso.datetime()]).nullable().optional(), supportingQuote: z.string().nullable().optional() })) })
 const idSchema = z.string().cuid()
 const requestId = (res: import('express').Response) => res.locals.requestId as string
-// shortcut: people are identified by name through a placeholder email; merge these users into real accounts when sign-in is added.
+// shortcut: people in meetings are matched by name; pick them from a list of accounts if two people ever share a name.
 const userByName = (name: string) => { const email = `${encodeURIComponent(name.toLowerCase())}@participant.invalid`; return { connectOrCreate: { where: { email }, create: { name, email, role: 'Participant' } } } }
 
 meetingRouter.get('/users', async (_req, res) => res.json({ success: true, data: await prisma.user.findMany({ orderBy: { name: 'asc' } }) }))
@@ -18,7 +18,10 @@ meetingRouter.get('/meetings', async (_req, res) => res.json({ success: true, da
 meetingRouter.post('/meetings', async (req, res) => {
   const data = createSchema.parse(req.body)
   const names = data.participantNames.filter((name, i, all) => all.findIndex(other => other.toLowerCase() === name.toLowerCase()) === i)
-  const meeting = await prisma.meeting.create({ data: { title: data.title, agenda: data.agenda, meetingDate: new Date(data.meetingDate), meetingType: data.meetingType, transcript: data.transcript, transcriptSource: data.transcriptSource, participants: { create: [...data.participantIds.map(userId => ({ user: { connect: { id: userId } } })), ...names.map(name => ({ user: userByName(name) }))] } }, include: includeMeeting })
+  // Accounts win over placeholders with the same name.
+  const people = (await prisma.user.findMany({ select: { id: true, name: true, passwordHash: true } })).sort((a, b) => Number(!!b.passwordHash) - Number(!!a.passwordHash))
+  const participant = (name: string) => { const known = people.find(person => person.name.toLowerCase() === name.toLowerCase()); return known && !data.participantIds.includes(known.id) ? { connect: { id: known.id } } : userByName(name) }
+  const meeting = await prisma.meeting.create({ data: { title: data.title, agenda: data.agenda, meetingDate: new Date(data.meetingDate), meetingType: data.meetingType, transcript: data.transcript, transcriptSource: data.transcriptSource, participants: { create: [...data.participantIds.map(userId => ({ user: { connect: { id: userId } } })), ...names.map(name => ({ user: participant(name) }))] } }, include: includeMeeting })
   logger.info('MEETING_CREATED', { requestId: requestId(res), meetingId: meeting.id })
   res.status(201).json({ success: true, message: 'Meeting created successfully', data: meeting, requestId: requestId(res) })
 })
@@ -53,7 +56,7 @@ meetingRouter.post('/meetings/:id/ai/recap/approve', async (req, res) => {
   const saved = await prisma.$transaction(async tx => {
     const updated = await tx.meeting.update({ where: { id }, data: { summary: recap.summary, recapApprovedAt: new Date() } })
     const decisions = await tx.decision.createManyAndReturn({ data: recap.decisions.map(item => ({ meetingId: id, description: item.description, supportingQuote: item.supportingQuote ?? null })) })
-    const actionItems = await Promise.all(actions.map(async item => { const task = await tx.actionItem.create({ data: { title: item.title, description: item.description, ownerId: item.ownerId, originMeetingId: id, dueDate: item.dueDate ? new Date(item.dueDate) : null, supportingQuote: item.supportingQuote ?? null, meetings: { create: { meetingId: id } }, history: { create: { eventType: 'CREATED_FROM_APPROVED_RECAP', newValue: { title: item.title, ownerId: item.ownerId, dueDate: item.dueDate ?? null }, note: item.supportingQuote ?? null } } } }); return task }))
+    const actionItems = await Promise.all(actions.map(async item => { const task = await tx.actionItem.create({ data: { title: item.title, description: item.description, ownerId: item.ownerId, originMeetingId: id, dueDate: item.dueDate ? new Date(item.dueDate) : null, supportingQuote: item.supportingQuote ?? null, meetings: { create: { meetingId: id } }, history: { create: { changedById: res.locals.user.id, eventType: 'CREATED_FROM_APPROVED_RECAP', newValue: { title: item.title, ownerId: item.ownerId, dueDate: item.dueDate ?? null }, note: item.supportingQuote ?? null } } } }); return task }))
     return { meeting: updated, decisions, actionItems }
   })
   logger.info('RECAP_APPROVED', { requestId: requestId(res), meetingId: id, decisions: saved.decisions.length, actionItems: saved.actionItems.length })

@@ -7,4 +7,4 @@ if (!databaseUrl) {
 }
 
 const adapter = new PrismaPg({ connectionString: databaseUrl })
-export const prisma = new PrismaClient({ adapter })
+export const prisma = new PrismaClient({ adapter, omit: { user: { passwordHash: true } } })

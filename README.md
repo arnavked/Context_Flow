@@ -27,7 +27,7 @@ Teams lose time when someone misses a meeting, an employee changes roles, or an 
 - 🔎 **Keep the source visible.** Knowledge search returns the document title, contributor label, and a matching excerpt.
 - 🧭 **See the team’s work at a glance.** The dashboard brings meetings, pending tasks, activity, and task risks together.
 
-> ContextFlow is a work-continuity prototype. It does not yet provide authentication, semantic RAG, or a complete task-transfer workflow.
+> ContextFlow is a work-continuity prototype. It does not yet provide per-role permissions, semantic RAG, or a complete task-transfer workflow.
 
 ### 💡 The original idea: leave the work, not the context
 
@@ -125,9 +125,9 @@ Requirements: Docker Desktop with Docker Compose.
    docker compose --env-file .env.docker up --build
    ```
 
-5. Open `http://localhost:8080` (or the port configured by `APP_PORT`).
+5. Open `http://localhost:8080` (or the port configured by `APP_PORT`) and create the first account. Set `SIGNUP_CODE` in `.env.docker` to let others join.
 
-Compose starts PostgreSQL 16 with pgvector, waits for the database health check, applies the checked-in initial Prisma migration, then starts the API and frontend. Database files and application logs use named volumes.
+Compose starts PostgreSQL 16 with pgvector, waits for the database health check, applies the checked-in Prisma migrations, then starts the API and frontend. Database files and application logs use named volumes.
 
 Stop the services while keeping data:
 
@@ -145,7 +145,7 @@ Use PowerShell from the repository root. First configure `backend/.env` using `b
 cd backend
 npm.cmd ci
 npx.cmd prisma generate
-npx.cmd prisma migrate dev --name init
+npx.cmd prisma migrate dev
 npm.cmd run dev
 ```
 
@@ -161,17 +161,17 @@ Vite prints the frontend URL, normally `http://localhost:5173`. The API health e
 
 ## ⚠️ Current limits
 
-- **Authentication and authorization are not implemented.** API and shared document access are not restricted to signed-in employees.
+- **Sign-in is email and password only.** Every signed-in person can see and change all team data; there are no roles, password reset, or account removal screens.
 - **Knowledge search is keyword-based.** Chunk embeddings exist only as a schema field; no embedding generation or vector retrieval is wired up.
 - **Knowledge uploads support text formats only.** PDF and Word text extraction are not implemented. The browser reads file text before sending it to the API.
-- **Contributor identity is free text.** Documents are not linked to the uploading employee’s user account.
+- **Contributor names are free text.** Each upload is linked to the signed-in account, but the displayed contributor is typed by hand.
 - **Work transfers are not built.** Action items support status, owner, priority, due date, outcome, history and carry-forward. Manual task creation, deletion, ownership confirmation and handover workflows remain to be built.
-- **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard flags risks with simple rules, and the signed-in user shown is a placeholder.
+- **Catch-up assistant and Risk Radar are previews.** The assistant page is not connected to retrieval; the dashboard flags risks with simple rules.
 - **No production deployment has been validated.** The Compose setup is a local self-contained baseline; TLS, backups, monitoring, and production secret management are not configured.
 
 ## 🗺️ Project roadmap
 
-1. Finish authenticated employee identity and participant selection.
+1. Add roles, password reset, and participant selection from accounts.
 2. Complete task CRUD, reassignment, outcomes, audit history, and carry-forward.
 3. Add document extraction, Gemini knowledge structuring, embeddings, and semantic retrieval.
 4. Build work-transfer and personalized catch-up workflows over meetings, tasks, and knowledge.
@@ -206,6 +206,7 @@ Context_Flow/
 | `GEMINI_API_KEY` | Backend only | Google Gemini authentication |
 | `GEMINI_MODEL` | Backend only | Gemini model ID, for example `gemini-3.8-flash` |
 | `FRONTEND_URL` | Backend | CORS origin |
+| `SIGNUP_CODE` | Backend | Code needed to create accounts after the first one |
 | `POSTGRES_PASSWORD` | Docker Compose | Local PostgreSQL password |
 | `APP_PORT` | Docker Compose | Host port for the frontend |
 

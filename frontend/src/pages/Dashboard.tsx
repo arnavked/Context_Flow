@@ -7,6 +7,7 @@ import { RiskRadarPreview } from '@/components/dashboard/RiskRadarPreview'
 import { StatCard, type StatTone } from '@/components/dashboard/StatCard'
 import { UpcomingMeetings } from '@/components/dashboard/UpcomingMeetings'
 import { Card } from '@/components/common/Card'
+import { useAuth } from '@/context/AuthContext'
 import { useMeetings } from '@/context/MeetingsContext'
 import { countCompletedThisMonth, findRisks, isThisMonth, recentActivity } from '@/lib/dashboard'
 import { api } from '@/services/api'
@@ -53,6 +54,7 @@ const statConfigs: StatConfig[] = [
 ]
 
 export default function Dashboard() {
+  const { user } = useAuth()
   const { meetings, loading: meetingsLoading, error: meetingsError } = useMeetings()
   const [tasks, setTasks] = useState<TaskRecord[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -87,7 +89,7 @@ export default function Dashboard() {
       participants: meeting.participants.map((name) => ({ id: name, name, avatarColor: '#2459A6' })),
     }))
   // The API already sorts by due date, earliest first.
-  const pending = open.slice(0, 3).map((task) => ({
+  const pending = open.filter((task) => task.ownerId === user.id).slice(0, 3).map((task) => ({
     id: task.id,
     title: task.title,
     assignee: task.owner ? { name: task.owner.name, avatarColor: '#2459A6' } : null,
@@ -100,7 +102,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">{greeting}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{greeting}, {user.name.split(' ')[0]}</h1>
           <p className="mt-1 text-sm text-ink-muted">
             Here&apos;s what&apos;s happening with your team today.
           </p>

@@ -45,7 +45,7 @@ export function recentActivity(tasks: TaskRecord[], limit = 5): Activity[] {
         else if (event.eventType === 'CARRIED_FORWARD') [kind, action] = ['task_carried', 'Carried forward']
         else if (event.newValue?.status === 'COMPLETED') [kind, action] = ['task_completed', 'Completed']
         else if (event.newValue && 'ownerId' in event.newValue) [kind, action] = ['task_reassigned', 'Reassigned']
-        return { id: event.id, kind, action, target: task.title, timestamp: event.createdAt }
+        return { id: event.id, kind, action, actor: event.changedBy?.name ?? null, target: task.title, timestamp: event.createdAt }
       }),
     )
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp))

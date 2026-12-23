@@ -25,7 +25,7 @@ knowledgeRouter.get('/documents', async (_req, res) => {
 knowledgeRouter.post('/documents', async (req, res) => {
   const data = uploadSchema.parse(req.body)
   const chunks = splitIntoChunks(data.content)
-  const document = await prisma.knowledgeDocument.create({ data: { title: data.title, sourceType: data.sourceType, contributorName: data.contributorName || null, content: data.content, chunks: { create: chunks.map((content, position) => ({ content, position })) } }, select: { id: true, title: true, sourceType: true, contributorName: true, createdAt: true } })
+  const document = await prisma.knowledgeDocument.create({ data: { ownerId: res.locals.user.id, title: data.title, sourceType: data.sourceType, contributorName: data.contributorName || null, content: data.content, chunks: { create: chunks.map((content, position) => ({ content, position })) } }, select: { id: true, title: true, sourceType: true, contributorName: true, createdAt: true } })
   logger.info('KNOWLEDGE_DOCUMENT_CREATED', { requestId: res.locals.requestId, documentId: document.id, sourceType: document.sourceType, chunkCount: chunks.length })
   res.status(201).json({ success: true, message: 'Document added to team knowledge', data: document, requestId: res.locals.requestId })
 })

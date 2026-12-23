@@ -23,7 +23,7 @@ interface Task {
   supportingQuote: string | null
   originMeeting: { id: string; title: string } | null
   meetings: { meetingId: string }[]
-  history: { id: string; eventType: string; newValue: Record<string, string | null> | null; createdAt: string }[]
+  history: { id: string; eventType: string; newValue: Record<string, string | null> | null; createdAt: string; changedBy: { name: string } | null }[]
 }
 
 const errorMessage = (error: unknown, fallback: string) =>
@@ -155,7 +155,7 @@ export default function ActionItems() {
                 <details className="mt-3 text-xs text-ink-muted">
                   <summary className="cursor-pointer">History ({task.history.length})</summary>
                   <ul className="mt-2 space-y-1">
-                    {task.history.map(event => <li key={event.id}>{new Date(event.createdAt).toLocaleString()} · {describe(event)}</li>)}
+                    {task.history.map(event => <li key={event.id}>{new Date(event.createdAt).toLocaleString()} · {describe(event)}{event.changedBy && ` · by ${event.changedBy.name}`}</li>)}
                   </ul>
                 </details>
               </Card>

@@ -1,6 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { PanelLeftClose, PanelLeftOpen, Workflow, X } from 'lucide-react'
-import { currentUser } from '@/data/dashboard'
+import { useAuth } from '@/context/AuthContext'
 import { navSections, settingsNavItem, type NavItem } from '@/data/navigation'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { cn } from '@/lib/utils'
@@ -44,6 +44,7 @@ function SidebarLink({ item, collapsed, onNavigate }: SidebarLinkProps) {
 }
 
 export function Sidebar({ collapsed, mobileOpen, onClose, onToggleCollapse }: SidebarProps) {
+  const { user: currentUser } = useAuth()
   const CollapseIcon = collapsed ? PanelLeftOpen : PanelLeftClose
 
   return (

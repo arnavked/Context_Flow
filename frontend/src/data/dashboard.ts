@@ -1,14 +1,4 @@
-/**
- * Placeholders that need sign-in before they can be real: the current user and their notifications.
- */
-import type { AppNotification, User } from '@/types'
-
-export const currentUser: User = {
-  id: 'u-amit',
-  name: 'Amit Sharma',
-  email: 'amit.sharma@contextflow.demo',
-  role: 'Engineering Manager',
-  avatarColor: '#2459A6',
-}
+// Notifications are not built yet, so the list is empty.
+import type { AppNotification } from '@/types'
 
 export const notifications: AppNotification[] = []

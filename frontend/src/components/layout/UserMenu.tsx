@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, UserRound } from 'lucide-react'
-import { currentUser } from '@/data/dashboard'
+import { useAuth } from '@/context/AuthContext'
 import { UserAvatar } from '@/components/common/UserAvatar'
 import { useDismiss } from '@/lib/useDismiss'
 import { cn } from '@/lib/utils'
 
 export function UserMenu() {
+  const { user: currentUser, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const ref = useDismiss<HTMLDivElement>(open, close)
@@ -56,9 +57,16 @@ export function UserMenu() {
             </Link>
           </div>
 
-          <p className="border-t border-line px-4 py-2.5 text-xs text-ink-muted">
-            Authentication isn’t enabled in this build.
-          </p>
+          <div className="border-t border-line p-1.5">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => void signOut()}
+              className="w-full rounded-lg px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-canvas"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       )}
     </div>

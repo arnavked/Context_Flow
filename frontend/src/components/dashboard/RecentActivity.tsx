@@ -34,7 +34,7 @@ export function RecentActivity({ activity }: RecentActivityProps) {
               </span>
               <div className="min-w-0 pt-0.5">
                 <p className="text-sm text-ink">
-                  {item.action} <span className="font-semibold">{item.target}</span>
+                  {item.actor ? `${item.actor.split(' ')[0]} ${item.action.toLowerCase()}` : item.action} <span className="font-semibold">{item.target}</span>
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
                   <time dateTime={item.timestamp}>{formatRelativeTime(item.timestamp)}</time>
