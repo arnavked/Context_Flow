@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Card } from '@/components/common/Card'
 import { UserAvatar } from '@/components/common/UserAvatar'
+import { Team } from '@/components/settings/Team'
 import { useAuth } from '@/context/AuthContext'
 import { api } from '@/services/api'
 import type { User } from '@/types'
@@ -63,7 +64,7 @@ export default function Settings() {
     <div className="max-w-2xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight text-ink">Settings</h1>
-        <p className="mt-1 text-sm text-ink-muted">Your profile and password.</p>
+        <p className="mt-1 text-sm text-ink-muted">{user.isAdmin ? 'Your profile, password and team access.' : 'Your profile and password.'}</p>
       </header>
 
       <Card className="p-5">
@@ -88,6 +89,8 @@ export default function Settings() {
           <button disabled={busy} className={button}>Change password</button>
         </form>
       </Card>
+
+      {user.isAdmin && <Team />}
     </div>
   )
 }

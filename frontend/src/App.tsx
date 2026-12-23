@@ -3,6 +3,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import ActionItems from '@/pages/ActionItems'
 import AIAssistant from '@/pages/AIAssistant'
 import Dashboard from '@/pages/Dashboard'
+import DocumentDetail from '@/pages/DocumentDetail'
 import KnowledgeBase from '@/pages/KnowledgeBase'
 import Meetings from '@/pages/Meetings'
 import RiskRadar from '@/pages/RiskRadar'
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/action-items" element={<ActionItems />} />
           <Route path="/work-transfers" element={<WorkTransfers />} />
           <Route path="/knowledge" element={<KnowledgeBase />} />
+          <Route path="/knowledge/:documentId" element={<DocumentDetail />} />
           <Route path="/ai-assistant" element={<AIAssistant />} />
           <Route path="/risk-radar" element={<RiskRadar />} />
           <Route path="/settings" element={<Settings />} />

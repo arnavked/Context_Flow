@@ -12,8 +12,8 @@ export const assistantRouter = Router()
 const day = (date: Date | null) => date?.toISOString().slice(0, 10) ?? 'none'
 
 async function findDocuments(question: string): Promise<Source[]> {
-  const source = (document: { title: string; contributorName: string | null; content: string }): Source =>
-    ({ type: 'document', title: document.title, link: `/knowledge?q=${encodeURIComponent(document.title)}`, text: `Contributor: ${document.contributorName ?? 'unknown'}. ${document.content}` })
+  const source = (document: { id: string; title: string; contributorName: string | null; content: string }): Source =>
+    ({ type: 'document', title: document.title, link: `/knowledge/${document.id}`, text: `Contributor: ${document.contributorName ?? 'unknown'}. ${document.content}` })
   const words = terms(question).slice(0, 8)
   const exact = words.length
     ? await prisma.knowledgeDocument.findMany({ where: { OR: words.flatMap(word => [{ title: { contains: word, mode: 'insensitive' as const } }, { content: { contains: word, mode: 'insensitive' as const } }]) }, orderBy: { createdAt: 'desc' }, take: 10 })

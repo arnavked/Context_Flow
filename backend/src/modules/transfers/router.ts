@@ -33,6 +33,7 @@ transferRouter.get('/', async (_req, res) => {
 
 transferRouter.post('/', async (req, res) => {
   const { fromUserId, toUserId, note, actionItemIds, documentIds } = createSchema.parse(req.body)
+  if (fromUserId !== res.locals.user.id && !res.locals.user.isAdmin) return fail(res, 403, 'Only an admin can hand over someone else’s work')
   if (fromUserId === toUserId) return fail(res, 400, 'Choose two different people')
   if (!actionItemIds.length && !documentIds.length) return fail(res, 400, 'Choose at least one task or document')
   const [from, to] = await Promise.all([fromUserId, toUserId].map(id => prisma.user.findUnique({ where: { id }, select: { id: true, name: true } })))

@@ -4,6 +4,7 @@ import { prisma } from '../../config/database.js'
 import { generateRecap } from '../../services/gemini.js'
 import { logger } from '../../utils/logger.js'
 import { participantLinks } from './participants.js'
+import { requireAdmin } from '../auth/router.js'
 
 export const meetingRouter = Router()
 const includeMeeting = { participants: { include: { user: true } }, decisions: true, actionLinks: { include: { actionItem: { include: { owner: true } } } } } as const
@@ -39,7 +40,7 @@ meetingRouter.patch('/meetings/:id', async (req, res) => {
   const meeting = await prisma.meeting.update({ where: { id }, data: { ...data, meetingDate: meetingDate ? new Date(meetingDate) : undefined, participants }, include: includeMeeting })
   logger.info('MEETING_UPDATED', { requestId: requestId(res), meetingId: id }); res.json({ success: true, data: meeting, requestId: requestId(res) })
 })
-meetingRouter.delete('/meetings/:id', async (req, res) => {
+meetingRouter.delete('/meetings/:id', requireAdmin, async (req, res) => {
   const id = idSchema.parse(req.params.id)
   // Decisions go with the meeting; its action items are kept (the schema only clears their origin).
   const { count } = await prisma.meeting.deleteMany({ where: { id } })

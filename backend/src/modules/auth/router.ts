@@ -4,11 +4,11 @@ import { z } from 'zod'
 import { prisma } from '../../config/database.js'
 import { env } from '../../config/env.js'
 import { logger } from '../../utils/logger.js'
-import { hashPassword, readCookie, sha256, verifyPassword } from './password.js'
+import { hashPassword, readCookie, sha256, temporaryPassword, verifyPassword } from './password.js'
 
 const COOKIE = 'cf_session'
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000
-const publicUser = { id: true, name: true, email: true, role: true } as const
+const publicUser = { id: true, name: true, email: true, role: true, isAdmin: true } as const
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(200))
 const registerSchema = z.object({ name: z.string().trim().min(1).max(120), email, password: z.string().min(8, 'Use at least 8 characters').max(200), signupCode: z.string().max(200).optional() })
@@ -46,18 +46,25 @@ export async function requireUser(req: Request, res: Response, next: NextFunctio
   next()
 }
 
+/** Use after requireUser. */
+export function requireAdmin(_req: Request, res: Response, next: NextFunction) {
+  if (!res.locals.user.isAdmin) return fail(res, 403, 'Only an admin can do this')
+  next()
+}
+
 export const authRouter = Router()
 
 authRouter.post('/register', async (req, res) => {
   const data = registerSchema.parse(req.body)
-  // The first account needs no code. After that, people join with SIGNUP_CODE.
-  if (await prisma.user.count({ where: { passwordHash: { not: null } } })) {
+  // The first account needs no code and is the admin. After that, people join with SIGNUP_CODE.
+  const first = !(await prisma.user.count({ where: { passwordHash: { not: null } } }))
+  if (!first) {
     if (blocked('signup-code')) return fail(res, 429, 'Too many attempts. Try again in 15 minutes.')
     if (!env.SIGNUP_CODE) return fail(res, 403, 'Sign-up is closed. Ask your administrator to set SIGNUP_CODE.')
     if (sha256(data.signupCode ?? '') !== sha256(env.SIGNUP_CODE)) { recordFailure('signup-code'); return fail(res, 403, 'The sign-up code is not correct') }
   }
   if (await prisma.user.findUnique({ where: { email: data.email } })) return fail(res, 409, 'An account with this email already exists')
-  const account = { name: data.name, email: data.email, role: 'Member', passwordHash: await hashPassword(data.password) }
+  const account = { name: data.name, email: data.email, role: 'Member', isAdmin: first, passwordHash: await hashPassword(data.password) }
   // Someone already named in meetings keeps their tasks: their placeholder record becomes the account.
   const placeholders = await prisma.user.findMany({ where: { passwordHash: null, email: { endsWith: '@participant.invalid' } }, select: { id: true, name: true } })
   const placeholder = placeholders.find(person => person.name.toLowerCase() === data.name.toLowerCase())
@@ -78,7 +85,7 @@ authRouter.post('/login', async (req, res) => {
   if (!user || !valid) { recordFailure(data.email); return fail(res, 401, 'Email or password is not correct') }
   failures.delete(data.email)
   await startSession(req, res, user.id)
-  res.json({ success: true, data: { id: user.id, name: user.name, email: user.email, role: user.role }, requestId: res.locals.requestId })
+  res.json({ success: true, data: { id: user.id, name: user.name, email: user.email, role: user.role, isAdmin: user.isAdmin }, requestId: res.locals.requestId })
 })
 
 authRouter.post('/logout', async (req, res) => {
@@ -116,4 +123,39 @@ authRouter.post('/password', requireUser, async (req, res) => {
 
 authRouter.get('/me', requireUser, (_req, res) => {
   res.json({ success: true, data: res.locals.user, requestId: res.locals.requestId })
+})
+
+// Admins manage other people's access, never their own, so there is always at least one admin left.
+const otherAccount = async (req: Request, res: Response) => {
+  const id = z.string().cuid().parse(req.params.id)
+  if (id === res.locals.user.id) { fail(res, 400, 'Another admin has to change your own account'); return null }
+  const user = await prisma.user.findFirst({ where: { id, passwordHash: { not: null } }, select: publicUser })
+  if (!user) fail(res, 404, 'Account not found')
+  return user
+}
+
+authRouter.get('/users', requireUser, requireAdmin, async (_req, res) => {
+  const data = await prisma.user.findMany({ where: { passwordHash: { not: null } }, select: publicUser, orderBy: { name: 'asc' } })
+  res.json({ success: true, data, requestId: res.locals.requestId })
+})
+
+authRouter.patch('/users/:id', requireUser, requireAdmin, async (req, res) => {
+  const { isAdmin } = z.object({ isAdmin: z.boolean() }).parse(req.body)
+  const user = await otherAccount(req, res)
+  if (!user) return
+  await prisma.user.update({ where: { id: user.id }, data: { isAdmin } })
+  logger.info('ADMIN_CHANGED', { requestId: res.locals.requestId, userId: user.id, isAdmin, by: res.locals.user.id })
+  res.json({ success: true, requestId: res.locals.requestId })
+})
+
+// No email service: the admin passes the temporary password on, and the person changes it in Settings.
+authRouter.post('/users/:id/reset-password', requireUser, requireAdmin, async (req, res) => {
+  const user = await otherAccount(req, res)
+  if (!user) return
+  const password = temporaryPassword()
+  await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } })
+  await prisma.session.deleteMany({ where: { userId: user.id } })
+  failures.delete(user.email)
+  logger.info('PASSWORD_RESET', { requestId: res.locals.requestId, userId: user.id, by: res.locals.user.id })
+  res.json({ success: true, data: { password }, requestId: res.locals.requestId })
 })

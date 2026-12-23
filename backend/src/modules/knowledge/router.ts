@@ -7,7 +7,8 @@ import { mergeResults } from './merge.js'
 import { countPending, indexPending, searchByMeaning } from './semantic.js'
 
 export const knowledgeRouter = Router()
-const uploadSchema = z.object({ title: z.string().trim().min(1).max(200), contributorName: z.string().trim().max(120).optional().default(''), sourceType: z.enum(['TXT', 'MARKDOWN', 'CSV', 'JSON']), content: z.string().trim().min(1).max(4_000_000) })
+const uploadSchema = z.object({ title: z.string().trim().min(1).max(200), contributorName: z.string().trim().max(120).optional().default(''), sourceType: z.enum(['TXT', 'MARKDOWN', 'CSV', 'JSON', 'PDF', 'DOCX']), content: z.string().trim().min(1).max(4_000_000), meetingId: z.string().cuid().nullable().optional() })
+const meetingExists = async (id: string) => !!(await prisma.meeting.findUnique({ where: { id }, select: { id: true } }))
 const splitIntoChunks = (text: string) => {
   const paragraphs = text.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean)
   const chunks: string[] = []; let current = ''
@@ -20,15 +21,34 @@ const splitIntoChunks = (text: string) => {
   return chunks
 }
 
-knowledgeRouter.get('/documents', async (_req, res) => {
-  const documents = await prisma.knowledgeDocument.findMany({ select: { id: true, title: true, sourceType: true, sourceUrl: true, contributorName: true, createdAt: true, owner: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' } })
+knowledgeRouter.get('/documents', async (req, res) => {
+  const { meetingId } = z.object({ meetingId: z.string().cuid().optional() }).parse(req.query)
+  const documents = await prisma.knowledgeDocument.findMany({ where: { meetingId }, select: { id: true, title: true, sourceType: true, sourceUrl: true, meetingId: true, contributorName: true, createdAt: true, owner: { select: { id: true, name: true } } }, orderBy: { createdAt: 'desc' } })
   res.json({ success: true, data: documents, requestId: res.locals.requestId })
+})
+
+knowledgeRouter.get('/documents/:id', async (req, res) => {
+  const id = z.string().cuid().parse(req.params.id)
+  const document = await prisma.knowledgeDocument.findUnique({ where: { id }, select: { id: true, title: true, sourceType: true, contributorName: true, createdAt: true, content: true, owner: { select: { id: true, name: true } }, meeting: { select: { id: true, title: true } } } })
+  if (!document) return res.status(404).json({ success: false, message: 'Document not found', requestId: res.locals.requestId })
+  res.json({ success: true, data: document, requestId: res.locals.requestId })
+})
+
+/** Attaches a document to a meeting, or detaches it with null. */
+knowledgeRouter.patch('/documents/:id', async (req, res) => {
+  const id = z.string().cuid().parse(req.params.id)
+  const { meetingId } = z.object({ meetingId: z.string().cuid().nullable() }).parse(req.body)
+  if (meetingId && !(await meetingExists(meetingId))) return res.status(400).json({ success: false, message: 'Meeting not found', requestId: res.locals.requestId })
+  const { count } = await prisma.knowledgeDocument.updateMany({ where: { id }, data: { meetingId } })
+  if (!count) return res.status(404).json({ success: false, message: 'Document not found', requestId: res.locals.requestId })
+  res.json({ success: true, requestId: res.locals.requestId })
 })
 
 knowledgeRouter.post('/documents', async (req, res) => {
   const data = uploadSchema.parse(req.body)
+  if (data.meetingId && !(await meetingExists(data.meetingId))) return res.status(400).json({ success: false, message: 'Meeting not found', requestId: res.locals.requestId })
   const chunks = splitIntoChunks(data.content)
-  const document = await prisma.knowledgeDocument.create({ data: { ownerId: res.locals.user.id, title: data.title, sourceType: data.sourceType, contributorName: data.contributorName || null, content: data.content, chunks: { create: chunks.map((content, position) => ({ content, position })) } }, select: { id: true, title: true, sourceType: true, contributorName: true, createdAt: true } })
+  const document = await prisma.knowledgeDocument.create({ data: { ownerId: res.locals.user.id, title: data.title, sourceType: data.sourceType, contributorName: data.contributorName || null, content: data.content, meetingId: data.meetingId, chunks: { create: chunks.map((content, position) => ({ content, position })) } }, select: { id: true, title: true, sourceType: true, contributorName: true, createdAt: true } })
   logger.info('KNOWLEDGE_DOCUMENT_CREATED', { requestId: res.locals.requestId, documentId: document.id, sourceType: document.sourceType, chunkCount: chunks.length })
   if (semanticEnabled()) void indexPending() // the upload does not wait for this
   res.status(201).json({ success: true, message: 'Document added to team knowledge', data: document, requestId: res.locals.requestId })

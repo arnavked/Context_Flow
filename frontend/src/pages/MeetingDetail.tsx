@@ -6,6 +6,7 @@ import { Badge } from '@/components/common/Badge'
 import { useMeetings } from '@/context/MeetingsContext'
 import { api } from '@/services/api'
 import { EditMeeting } from '@/components/meetings/EditMeeting'
+import { MeetingDocuments } from '@/components/meetings/MeetingDocuments'
 import { matchParticipant, toDateOnly } from '@/lib/recap'
 
 const tabs = ['Overview','Transcript','Decisions','Action Items','Knowledge'] as const
@@ -27,5 +28,5 @@ export default function MeetingDetail() {
     {tab==='Transcript'&&<Card className="p-5"><div className="flex items-center gap-2"><FileText size={18} className="text-brand"/><h2 className="font-semibold">Original meeting content</h2></div><pre className="mt-4 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-canvas p-4 font-sans text-sm leading-6">{meeting.transcript||'No transcript or notes were provided.'}</pre></Card>}
     {tab==='Decisions'&&<Card className="space-y-3 p-5"><h2 className="font-semibold">Decisions</h2>{meeting.decisions.length?meeting.decisions.map((item,i)=><p key={i} className="text-sm">{item}</p>):<p className="text-sm text-ink-muted">No approved decisions yet.</p>}</Card>}
     {tab==='Action Items'&&<Card className="space-y-3 p-5"><h2 className="font-semibold">Action Items</h2>{meeting.actionItems.length?meeting.actionItems.map((item,i)=><p key={i} className="text-sm">{item.title} · {item.owner||'Unassigned'}</p>):<p className="text-sm text-ink-muted">No approved action items yet.</p>}</Card>}
-    {tab==='Knowledge'&&<Card className="p-5"><h2 className="font-semibold">Knowledge links</h2><p className="mt-2 text-sm text-ink-muted">Knowledge search will be connected in a later phase.</p></Card>}</div>
+    {tab==='Knowledge'&&<MeetingDocuments key={meeting.id} meetingId={meeting.id}/>}</div>
 }

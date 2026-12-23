@@ -1,0 +1,16 @@
+# Adds HTTPS in front of compose.yaml. See DEPLOY.md.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN in .env.docker} --to frontend:80
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - contextflow-caddy:/data # keeps the certificates
+    depends_on:
+      - frontend
+
+volumes:
+  contextflow-caddy:

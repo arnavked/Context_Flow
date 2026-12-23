@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Card } from '@/components/common/Card'
+import { useAuth } from '@/context/AuthContext'
 import { api } from '@/services/api'
+import { acceptedFiles, extractText } from '@/lib/extractText'
 import type { MeetingRecord } from '@/types/meeting'
 
 const field = 'mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm font-normal text-ink'
@@ -24,6 +26,7 @@ interface EditMeetingProps {
 }
 
 export function EditMeeting({ meeting, onClose, onSaved, onDeleted }: EditMeetingProps) {
+  const { user } = useAuth()
   const [title, setTitle] = useState(meeting.title)
   const [startsAt, setStartsAt] = useState(toLocalInput(meeting.startsAt))
   const [type, setType] = useState(toEnum(meeting.type))
@@ -75,13 +78,13 @@ export function EditMeeting({ meeting, onClose, onSaved, onDeleted }: EditMeetin
         <label>Participants<input className={field} value={people} onChange={(event) => setPeople(event.target.value)} placeholder="Names separated by commas" /></label>
         <label className="sm:col-span-2">Agenda<textarea rows={3} className={field} value={agenda} onChange={(event) => setAgenda(event.target.value)} /></label>
         <label className="sm:col-span-2">Transcript or notes<textarea rows={8} className={field} value={transcript} onChange={(event) => setTranscript(event.target.value)} /></label>
-        <label className="sm:col-span-2">Or load a TXT file
-          <input type="file" accept=".txt,text/plain" className="mt-1 block w-full text-sm font-normal text-ink-muted" onChange={(event) => void event.target.files?.[0]?.text().then(setTranscript)} />
+        <label className="sm:col-span-2">Or load a file (PDF, Word or text)
+          <input type="file" accept={acceptedFiles} className="mt-1 block w-full text-sm font-normal text-ink-muted" onChange={(event) => { const file = event.target.files?.[0]; if (file) extractText(file).then(({ text }) => setTranscript(text), (failure: Error) => setError(failure.message)) }} />
         </label>
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <button disabled={busy} className="rounded-lg bg-brand px-4 py-2.5 text-white disabled:opacity-50">Save changes</button>
           <button type="button" disabled={busy} onClick={onClose} className="rounded-lg border border-line px-4 py-2.5">Cancel</button>
-          {!confirming && <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="ml-auto rounded-lg px-4 py-2.5 text-danger-ink">Delete meeting</button>}
+          {user.isAdmin && !confirming && <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="ml-auto rounded-lg px-4 py-2.5 text-danger-ink">Delete meeting</button>}
         </div>
       </form>
       {confirming && (

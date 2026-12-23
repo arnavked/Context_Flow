@@ -3,6 +3,7 @@ export interface User {
   name: string
   email: string
   role: string
+  isAdmin: boolean
   /** Hex colour used for the initials avatar. */
   avatarColor: string
 }

@@ -22,3 +22,6 @@ export const sha256 = (value: string) => createHash('sha256').update(value).dige
 export function readCookie(header: string | undefined, name: string) {
   return header?.split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1)
 }
+
+/** For resets: 12 random characters. */
+export const temporaryPassword = () => randomBytes(9).toString('base64url')

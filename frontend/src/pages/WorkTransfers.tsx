@@ -111,7 +111,7 @@ export default function WorkTransfers() {
         <Card className="p-5">
           <form onSubmit={(event) => void submit(event)} className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium text-ink">From
-              <select className={control} value={fromId} onChange={(event) => { setFromId(event.target.value); setToId(''); setSkipped([]) }}>
+              <select disabled={!user.isAdmin} className={control} value={fromId} onChange={(event) => { setFromId(event.target.value); setToId(''); setSkipped([]) }}>
                 {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
               </select>
             </label>
@@ -155,7 +155,7 @@ export default function WorkTransfers() {
                   </li>
                 ))}
                 {sources.map(({ document }) => (
-                  <li key={document.id}>Document: <Link to={`/knowledge?q=${encodeURIComponent(document.title)}`} className="font-medium text-brand">{document.title}</Link></li>
+                  <li key={document.id}>Document: <Link to={`/knowledge/${document.id}`} className="font-medium text-brand">{document.title}</Link></li>
                 ))}
               </ul>
             </Card>
